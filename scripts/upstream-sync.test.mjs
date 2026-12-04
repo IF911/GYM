@@ -47,7 +47,7 @@ function fixtureRoot() {
   writeFileSync(join(upstream, '.github', 'workflows', 'pages.yml'), 'name: base\n')
   mkdirSync(join(upstream, 'frontend'))
   writeFileSync(join(upstream, 'frontend', 'package.json'), JSON.stringify({ version: '1.0.0', scripts: {
-    test: 'vitest run', 'build:local': 'node scripts/build-local.mjs', 'test:fatigue-probe': 'node fatigue.mjs', 'check:security': 'node security.mjs'
+    test: 'vitest run', typecheck: 'tsc -p .', 'build:local': 'node scripts/build-local.mjs', 'test:fatigue-probe': 'node fatigue.mjs', 'check:security': 'node security.mjs'
   } }, null, 2) + '\n')
   const base = commit(upstream, 'base')
   git(root, ['clone', upstream, cwd])
@@ -203,6 +203,7 @@ test('local diary, backup, network boundaries and the automation itself are prot
     'frontend/src/lib/api.js', 'frontend/public/sw-local.js', '.github/workflows/new-job.yml',
     'frontend/src/lib/plan-link.js', 'frontend/src/views/PlanLink.jsx',
     'frontend/src/lib/local-pwa-update.js', 'frontend/src/components/LocalPwaUpdate.jsx',
+    'frontend/src/lib/whats-new.js', 'frontend/src/lib/whats-new.local.test.js', 'frontend/src/sheets.jsx', 'frontend/src/sheets.local-energy.test.jsx',
     'frontend/src/lib/health-shortcut.js', 'frontend/src/components/WorkoutEnergy.jsx', 'frontend/public/GYM-Health.shortcut',
     'frontend/public/shortcuts/v2/GYM-Health.shortcut',
     'frontend/scripts/check-local-upgrade.mjs', 'frontend/scripts/check-security-tooling.mjs', 'scripts/upstream-sync.mjs', 'NOTICE.md']) {
@@ -247,7 +248,7 @@ test('a blockage creates one assigned issue and repeating it does not post again
 })
 
 test('version bumps may merge but changing mandatory verification commands is blocked', t => {
-  for (const changeCommand of [null, 'build:local', 'check:security']) {
+  for (const changeCommand of [null, 'build:local', 'typecheck', 'check:security']) {
     const f = fixtureRoot()
     t.after(() => rmSync(f.root, { recursive: true, force: true }))
     const file = join(f.upstream, 'frontend', 'package.json')

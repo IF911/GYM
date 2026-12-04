@@ -26,6 +26,8 @@ const protectedFiles = new Set([
   'frontend/src/lib/local-pwa-update.js', 'frontend/src/lib/local-pwa-update.test.js',
   'frontend/src/components/LocalPwaUpdate.jsx', 'frontend/src/components/LocalPwaUpdate.test.jsx',
   'frontend/src/lib/workout-calories.js', 'frontend/src/lib/workout-calories.test.js',
+  'frontend/src/lib/whats-new.js', 'frontend/src/lib/whats-new.local.test.js',
+  'frontend/src/sheets.jsx', 'frontend/src/sheets.local-energy.test.jsx',
   'frontend/src/lib/health-shortcut.js', 'frontend/src/lib/health-shortcut.test.js',
   'frontend/src/components/WorkoutEnergy.jsx', 'frontend/src/components/WorkoutEnergy.test.jsx',
   'frontend/public/GYM-Health.shortcut', 'frontend/public/GYM-Health.shortcut.plist',
@@ -86,7 +88,7 @@ export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM
   const packageBefore = JSON.parse(git(cwd, ['show', `${base}:frontend/package.json`], { allowFailure: true }).text || '{}')
   const packagePath = path.join(cwd, 'frontend/package.json')
   const packageAfter = fs.existsSync(packagePath) ? JSON.parse(fs.readFileSync(packagePath, 'utf8')) : {}
-  for (const name of ['test', 'build:local', 'test:fatigue-probe', 'check:security']) {
+  for (const name of ['test', 'typecheck', 'build:local', 'test:fatigue-probe', 'check:security']) {
     if (packageBefore.scripts?.[name] !== packageAfter.scripts?.[name]) {
       git(cwd, ['merge', '--abort'])
       return resultFile(outDir, { ...result, state: 'blocked', reason: `Upstream changes the trusted ${name} command`, files: ['frontend/package.json'] })

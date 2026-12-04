@@ -51,6 +51,8 @@ jobs:
         working-directory: frontend
       - run: npm test
         working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
       - name: Check the on-device Apple Health shortcut
         run: python3 scripts/build-health-shortcut.test.py
       - run: node scripts/check-locales.mjs

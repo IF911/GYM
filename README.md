@@ -2,10 +2,9 @@
 
 Локальная PWA на основе [openGym](https://github.com/DuarteSantos8/openGym).
 Рабочий repository: [IF911/GYM](https://github.com/IF911/GYM), ветка `main`.
-Текущая база openGym: **1.4.5**, `2d70e026`.
-Приняты также два последующих коммита документации до `e4a68a94`.
+Текущая база openGym: **1.4.6**, `97f0c919`.
 Исходная база локальной версии: `e348fc17c42c7e9a211c5972e573ad3698190ee2`.
-Личная некоммерческая производная версия openGym. Локальные доработки сохранены при ручном обновлении 2026-11-17:
+Личная некоммерческая производная версия openGym. Локальные доработки сохранены при ручном обновлении 2026-12-04:
 локальный режим без аккаунта и сети для данных, резервные копии, полная русская библиотека
 упражнений, оценка расхода калорий, передача в Apple Health и публикация PWA в Pages.
 В 1.4.4 добавлены сравнение подходов с прошлой тренировкой, заметки к подходам,
@@ -16,6 +15,12 @@
 В 1.4.5 добавлены пауза тренировки, отдельные рабочие веса и заметки по залам,
 журнал заметок, настройки запасных упражнений и круговые/интервальные режимы.
 Локальные ограничения, русский каталог, калории, Health и проверка обновлений сохранены.
+В 1.4.6 исправлено изменение веса отдельных подходов, начальный вес гантелей
+учитывает оборудование зала. Добавлены ввод прошедшей тренировки текстом,
+настройка карточек главной и статистики, пауза анимации упражнения и более точный
+учёт усилия и односторонних подходов. Относительная сила использует вес тела
+на дату тренировки. Наш расчёт калорий и GYM-Health сохранены отдельно от
+native-расчёта автора: в истории нет второй оценки с выдуманным весом.
 
 **Приложение:** [if911.github.io/GYM](https://if911.github.io/GYM/).
 
@@ -83,9 +88,9 @@ GYM предложит подтвердить установку обновлё�
 отмечены конкретным примечанием: такой вариант нужно уточнить с тренером перед выполнением.
 Результат отдельной проверки проблемных формулировок: [catalogue/ru-review.json](catalogue/ru-review.json).
 
-При обновлении до openGym 1.4.5 все прежние русские названия, описания, шаги и примечания
+При обновлении до openGym 1.4.6 все прежние русские названия, описания, шаги и примечания
 сохранены без изменения. Новые строки интерфейса переведены; наши формулировки сохранены
-поверх переводов автора. Проверка интерфейса охватывает 25 языков по 5830 общих ключей.
+поверх переводов автора. Проверка интерфейса охватывает 26 языков по 5973 общих ключа.
 
 Проверка `ru-catalogue.test.js` требует русские тексты для каждого упражнения.
 Если автор добавит новые упражнения без перевода, автоматическое обновление остановится
@@ -169,6 +174,7 @@ iOS/Safari с WebCrypto и Compression Streams; импорт файла дост
 npm ci
 npm run check:security
 npm test
+npm run typecheck
 node --test ../scripts/upstream-sync.test.mjs
 node scripts/check-locales.mjs
 npm run build:local
@@ -303,7 +309,7 @@ if you want to try it before installing anything.
   sign-in can be switched on per instance; new devices pair with a one-time code or QR.
 - Two devices editing at once merge field by field instead of overwriting each other (see
   [sync](#how-sync-works)).
-- Import from FitNotes, Strong, Hevy (CSV or API key) and Apple Health weight exports. Export
+- Import from FitNotes, Strong, Hevy (CSV or API key), Anneal and Apple Health weight exports. Export
   everything as one JSON file, or your workouts and body data as a spreadsheet (CSV).
 - Share a plan as a small file or print it as a PDF.
 - Optional admin dashboard with invite-only signup and an activity log.

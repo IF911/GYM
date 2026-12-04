@@ -5,6 +5,33 @@
 сохраняется для поддерживаемого upstream-маршрута. Данные пользователя для этих
 проверок не нужны.
 
+## Совмещение с openGym 1.4.6: 2026-12-04
+
+Сохранены наши build/security команды, Playwright, assets, sharp/uuid overrides
+и диапазон Vite. Добавлен upstream TypeScript 7.0.2 и обязательный `typecheck`.
+В lockfile исправлены уязвимые версии react-router/dom (7.18.7), cross-spawn
+(7.1.2), glob (14.0.7), minimatch (11.0.10), ws (8.23.1) и их необходимые зависимости.
+Остальные прежние версии оставлены; широкого обновления дерева не выполнялось.
+
+Для единственного потребителя tar — Capacitor CLI 8.5.3 — закреплён tar 8.0.2.
+Scoped override CLI при его переиспользовании assets npm разрешал как tar 7.5.24;
+общий override `tar` обеспечивает одну безопасную версию. Реальная распаковка
+через CLI, Xcode parse/write/reparse и PNG generation прошли после чистой установки.
+Основной и используемый assets CLI совпадают; sharp 0.35.5 и uuid 11.1.1 сохранены.
+Полный frontend audit, включая dev dependencies: 0 vulnerabilities.
+Node 24.23.0 / npm 11.21.3 использованы во временном runtime; системная Node не менялась.
+`--force`, `--legacy-peer-deps` и отключение проверок не применялись.
+
+API и MCP обновили только транзитивный cross-spawn с 7.0.6 до 7.1.2.
+Чистые установки и полные audits обоих пакетов — 0 vulnerabilities;
+API — 1132/1132, MCP — 173/173 и plain-node import checks 25/25.
+API trainer copy перегенерирована штатным скриптом из сохранённых локалей.
+
+Основания: [cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+[второй cross-spawn advisory](https://github.com/advisories/GHSA-m6qr-m48x-3xhh),
+[tar PAX advisory](https://github.com/advisories/GHSA-mpg7-vg3p-wc3m),
+[npm overrides](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#overrides).
+
 ## Совмещение с openGym 1.4.5: 2026-11-17
 
 Сохранены команды локальной сборки и аудита, зависимости Playwright и
@@ -106,6 +133,7 @@ native-проекта; публичный архив исходников PWA н
 npm ci
 npm run check:security
 npm test
+npm run typecheck
 node scripts/check-locales.mjs
 npm run test:fatigue-probe
 npm run build:local

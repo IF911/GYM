@@ -28,11 +28,20 @@ function loadPlaywright() {
 }
 
 async function startFixtureWorkout(page) {
+  // 1.4.6 asks new profiles to choose a layout. Make the real UI choice so the
+  // same fixture also works when 1.4.6 becomes the previous build next time.
+  const asksLayout = await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') || '{}').layoutAsk === true)
   const todayStart = page.getByRole('button', { name: 'Start Full Body A', exact: true })
-  if (await todayStart.count()) return todayStart.click()
-  const otherRoutine = page.locator('.item').filter({ has: page.getByText('Full Body A', { exact: true }) })
-  assert.equal(await otherRoutine.count(), 1, 'Full Body A fixture routine is not selectable')
-  return otherRoutine.click()
+  if (await todayStart.count()) await todayStart.click()
+  else {
+    const otherRoutine = page.locator('.item').filter({ has: page.getByText('Full Body A', { exact: true }) })
+    assert.equal(await otherRoutine.count(), 1, 'Full Body A fixture routine is not selectable')
+    await otherRoutine.click()
+  }
+  if (asksLayout) {
+    await page.getByRole('heading', { name: 'How should your workout look?', exact: true }).waitFor()
+    await page.locator('.lp-opt[data-layout="cards"]').click()
+  }
 }
 
 function staticServer(initialDir) {

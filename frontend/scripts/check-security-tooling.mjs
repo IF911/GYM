@@ -27,7 +27,7 @@ async function assertVersions() {
   assert.equal(assetsRequire('@capacitor/cli/package.json').version, require('@capacitor/cli/package.json').version)
   assert.equal(assetsRequire('sharp').versions.sharp, '0.35.5')
   assert.equal(xcodeRequire('uuid/package.json').version, '11.1.1')
-  assert.equal(cliRequire('tar/package.json').version, '7.5.22')
+  assert.equal(cliRequire('tar/package.json').version, '8.0.2')
 }
 
 async function smokeTar() {

@@ -93,7 +93,8 @@ jobs:
         run: |
           npm ci
           npm run check:security
-          npm test -- --config vite.config.js
+          npm test
+          npm run typecheck
           node scripts/check-locales.mjs
           npm run test:fatigue-probe
           npm run build:local
