@@ -1,8 +1,71 @@
 # GYM PWA: передача результата
 
-Дата актуализации: 2026-12-04. Source: `IF911/GYM`, `main`; upstream
-`DuarteSantos8/openGym@97f0c91925106f505838e22e7cdc9ce49a323deb` (1.4.6).
+Дата актуализации: 2026-12-14. Source: `IF911/GYM`, `main`; upstream
+`DuarteSantos8/openGym@1160bc003c7f568482331a089dcba18e6a472036` (релиз `v1.4.7` `30ae44c5` + обновление образов Kubernetes).
 История upstream сохранена. Рабочая копия: `work/gym`.
+
+## Ручное обновление до openGym 1.4.7 и улучшения: 2026-12-14
+
+Пользователь разрешил совмещение с 1.4.7 и внедрение предложенных улучшений. База GYM —
+`ee5caf98d575e57640a29c87e23e49e659bd6e9b`. Автоматика ранее штатно остановилась в
+[issue #32](https://github.com/IF911/GYM/issues/32) из-за изменений в 14 защищённых файлах.
+
+Выполнено:
+- Приведена в порядок рабочая копия `work/gym`: удалены prunable worktrees (`1.4.5`/`1.4.6`)
+  и слитая ветка `codex/gym-1.4.6-20261204`, зафиксированы `AGENTS.md` и ссылка `@AGENTS.md`
+  в `CLAUDE.md` (`9038df57a`).
+- Совмещён `upstream/main` (`1160bc003`, релиз `1.4.7`) с сохранением обоих родителей
+  (`6addf1722`). Сохранены LOCAL без аккаунта и API, приватный импорт плана, русский каталог,
+  15 пользовательских формулировок UI, калории `met-v1`, GYM-Health v2, JSON/ZIP backup,
+  подтверждаемая перезагрузка и ограничения upstream-workflows. Импорты локальных модулей
+  переведены на новые `.ts`-пути (`workout-model.ts`, `exercises.ts`, `plates.ts`, `bar.ts`,
+  `format.ts`, `history.ts`, `dumbbells.ts`, `gym-inventory.ts`, `sync-merge.ts`).
+  В `vite.config.js` принят upstream-фильтр `lazy` (#1968) поверх локального `sw-local.js`.
+  В `settings-pages.js` сохранена проверка активной Christmas-темы для Advent calendar; в
+  `StreakCalendar.test.jsx` устранён сбой перехода границы месяца, в `Stats.ex-remember.test.jsx`
+  выбран валидный для 1RM barbell squat (`0043`).
+- В `frontend/package.json` закрыты 4 moderate записи `css-what` (GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) через overrides `node-html-parser@9.0.22` (внутри
+  `@capacitor/assets`) и `css-what@8.1.0`; `check-security-tooling.mjs` расширен проверкой
+  версий и реального разбора HTML через `node-html-parser`.
+- Улучшения (`03a9588c7`): принято исправление техники `0137` («бади-ап») в русском каталоге,
+  убрано дублирование текста после «Примечание к исходнику:» в 22 карточках с регрессией в
+  `ru-catalogue.test.js`; `catalogue/i18n/ru.json` добавлен в `isProtected` (`upstream-sync.mjs`);
+  уведомления о блокировке расширены тегом релиза upstream, числом коммитов и ссылкой `compare`;
+  проверка `build-health-shortcut.test.py` добавлена в job `validate` в `upstream-sync.yml`.
+
+Проверки под временным Node 24.24.0 / npm 11.21.3:
+- Frontend: 1047 файлов, 12 029/12 029 тестов PASS, `check:native-localizations` PASS, `typecheck` PASS.
+- API: 1177/1177 PASS (после регенерации `api/trainers/push-copy.js`); MCP: 13 файлов, 218/218 PASS.
+- Полные audits frontend, API, MCP и корневого пакета — 0 vulnerabilities; `check-security-tooling.mjs` PASS.
+- `upstream-sync.test.mjs`: 13/13 PASS; `build-health-shortcut.test.py`: 7/7 PASS.
+- Локали: 29 языков по 6070 ключей; `catalogue/build.mjs --check`, `build-coach-assets.mjs --check`,
+  `build-api-docs.mjs --check` PASS.
+- Fatigue/history probes: 108 000 и 2100 сравнений PASS.
+- `build:local` PASS: 6554 stills, 6554 animations, `source.tar.gz` — 9166 исходных файлов.
+- Мобильный Chrome (`390×844`): переходы `1.4.6 → 1.4.7` (понедельник `2026-10-26` и вторник
+  `2026-10-27`) и same-build `1.4.7 → 1.4.7` PASS: сохранены история, активная тренировка и
+  продолжение подхода, программы, вес, custom exercise и 68 B IndexedDB media, JSON/ZIP export и
+  офлайн-импорт, язык, калории и Health markers; внешних/API/write-запросов и page errors — 0.
+
+Релиз `5242c6956` отправлен в `main`.
+- [GYM local PWA 49355606788](https://github.com/IF911/GYM/actions/runs/49355606788) — `success`,
+  опубликована версия `1.4.7` на [if911.github.io/GYM](https://if911.github.io/GYM/).
+- [GYM upstream sync 49355606186](https://github.com/IF911/GYM/actions/runs/49355606186) — `success`,
+  [issue #32](https://github.com/IF911/GYM/issues/32) закрыта автоматически как `completed`.
+- На живом сайте сверены SHA-256 `index.html`, `sw.js`, `manifest.json`, `GYM-Health` v2,
+  `LICENSE`, `NOTICE.md` и всех 69 подключённых оболочкой бандлов (`assets/index-Do_yVhun.js`
+  содержит `"1.4.7"`): 100% совпадение с локальной сборкой.
+
+Остаётся за владельцем:
+- В настройках GitHub репозитория `IF911/GYM` отключить Dependabot version updates и закрыть
+  8 устаревших Dependabot PR (`#3, #17, #18, #21, #23, #25, #28, #31`) — локальный `gh` не авторизован.
+- Живая проверка записи `GYM-Health v2` в Apple Health на физическом iPhone.
+
+Откат: приостановить `GYM upstream sync`, сохранить JSON/ZIP backup в приложении, затем выполнить
+`git revert 5242c6956 03a9588c7` и `git revert -m 1 6addf1722` с проверкой и штатной публикацией
+через `GYM local PWA`. Реальный дневник телефона не использовался; credentials не менялись,
+ротация не требуется.
 
 ## Ручное обновление до openGym 1.4.6: 2026-12-04
 
