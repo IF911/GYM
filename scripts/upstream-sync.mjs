@@ -9,7 +9,7 @@ const UPSTREAM = 'https://github.com/DuarteSantos8/openGym.git'
 const ISSUE_TITLE = 'GYM: автоматическое обновление остановлено'
 const SHA = /^[a-f0-9]{40}$/
 const protectedFiles = new Set([
-  'LICENSE', 'NOTICE.md', 'catalogue/media/NOTICE.md', '.gitmodules', '.gitattributes',
+  'LICENSE', 'NOTICE.md', 'catalogue/media/NOTICE.md', 'catalogue/i18n/ru.json', '.gitmodules', '.gitattributes',
   'frontend/index.html', 'frontend/vite.config.js', 'frontend/public/manifest.json',
   'frontend/public/sw-local.js', 'frontend/scripts/build-local.mjs',
   'frontend/scripts/check-security-tooling.mjs',
@@ -58,6 +58,27 @@ function resultFile(outDir, result) {
   }
   return result
 }
+function latestUpstreamTag(cwd, upstream, ancestor, upstreamSha) {
+  const revList = git(cwd, ['rev-list', '--first-parent', `${ancestor}..${upstreamSha}`], { allowFailure: true })
+  const range = revList.code === 0 ? revList.text.split('\n').filter(Boolean) : []
+  if (!range.length) return null
+  const ls = git(cwd, ['ls-remote', '--tags', upstream, 'refs/tags/v*'], { allowFailure: true })
+  if (ls.code || !ls.text) return null
+  const byCommit = new Map()
+  for (const line of ls.text.split('\n')) {
+    const [sha, ref] = line.split(/\s+/)
+    if (!sha || !ref) continue
+    const peeled = ref.endsWith('^{}')
+    const name = ref.replace(/^refs\/tags\//, '').replace(/\^\{\}$/, '')
+    if (!/^v\d+\.\d+\.\d+$/.test(name)) continue
+    if (peeled || !byCommit.has(sha)) byCommit.set(sha, name)
+  }
+  for (const sha of range) {
+    if (byCommit.has(sha)) return byCommit.get(sha)
+  }
+  return null
+}
+
 export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM, verify = false }) {
   if (!outDir) throw new Error('outDir is required')
   const base = git(cwd, ['rev-parse', 'HEAD']).text
@@ -70,10 +91,18 @@ export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM
   }
   const ancestor = git(cwd, ['merge-base', base, upstreamSha], { allowFailure: true })
   if (ancestor.code) return resultFile(outDir, { ...result, state: 'blocked', reason: 'Upstream history has no common ancestor' })
+  const countText = git(cwd, ['rev-list', '--count', `${ancestor.text}..${upstreamSha}`], { allowFailure: true }).text
+  const commits = Number.parseInt(countText, 10)
+  const tag = latestUpstreamTag(cwd, upstream, ancestor.text, upstreamSha)
+  const meta = {
+    ancestor: ancestor.text,
+    ...(Number.isFinite(commits) && commits > 0 ? { commits } : {}),
+    ...(tag ? { tag } : {}),
+  }
   const changed = git(cwd, ['diff', '--no-renames', '--name-only', '-z', ancestor.text, upstreamSha]).text.split('\0').filter(Boolean)
   const protectedChanges = changed.filter(isProtected)
   if (protectedChanges.length) {
-    return resultFile(outDir, { ...result, state: 'blocked', reason: 'Upstream changes local privacy, licensing or automation boundaries', files: protectedChanges })
+    return resultFile(outDir, { ...result, ...meta, state: 'blocked', reason: 'Upstream changes local privacy, licensing or automation boundaries', files: protectedChanges })
   }
   const merge = git(cwd, ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=github-actions[bot]',
     '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
@@ -82,7 +111,7 @@ export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM
     const files = git(cwd, ['diff', '--name-only', '--diff-filter=U']).text.split('\n').filter(Boolean)
     const mergeHead = path.resolve(cwd, git(cwd, ['rev-parse', '--git-path', 'MERGE_HEAD']).text)
     if (fs.existsSync(mergeHead)) git(cwd, ['merge', '--abort'])
-    return resultFile(outDir, { ...result, state: 'blocked', reason: files.length
+    return resultFile(outDir, { ...result, ...meta, state: 'blocked', reason: files.length
       ? 'Git could not merge upstream without conflicts' : `Merge failed: ${merge.error}`, files })
   }
   const packageBefore = JSON.parse(git(cwd, ['show', `${base}:frontend/package.json`], { allowFailure: true }).text || '{}')
@@ -91,7 +120,7 @@ export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM
   for (const name of ['test', 'typecheck', 'build:local', 'test:fatigue-probe', 'check:security']) {
     if (packageBefore.scripts?.[name] !== packageAfter.scripts?.[name]) {
       git(cwd, ['merge', '--abort'])
-      return resultFile(outDir, { ...result, state: 'blocked', reason: `Upstream changes the trusted ${name} command`, files: ['frontend/package.json'] })
+      return resultFile(outDir, { ...result, ...meta, state: 'blocked', reason: `Upstream changes the trusted ${name} command`, files: ['frontend/package.json'] })
     }
   }
   git(cwd, ['diff', '--cached', '--check'])
@@ -101,12 +130,12 @@ export function prepareUpdate({ cwd = process.cwd(), outDir, upstream = UPSTREAM
   const candidate = git(cwd, ['rev-parse', 'HEAD']).text
   fs.mkdirSync(outDir, { recursive: true })
   git(cwd, ['bundle', 'create', path.join(outDir, 'candidate.bundle'), 'HEAD', `^${base}`])
-  return resultFile(outDir, { ...result, state: 'update', candidate })
+  return resultFile(outDir, { ...result, ...meta, state: 'update', candidate })
 }
 
 function loadResult(dir) {
   const result = JSON.parse(fs.readFileSync(path.join(dir, 'result.json'), 'utf8'))
-  for (const key of ['base', 'candidate', 'upstream']) {
+  for (const key of ['base', 'candidate', 'upstream', 'ancestor']) {
     if (result[key] && !SHA.test(result[key])) throw new Error(`Invalid ${key} revision`)
   }
   return result
@@ -151,7 +180,12 @@ export async function reportUpdate({ dir, request = github, stage: failedStage =
   const existing = issues.find(issue => !issue.pull_request && issue.title === ISSUE_TITLE)
   if (existing?.body?.includes(fingerprint)) return console.log('The same blockage has already been reported')
   const files = (r.files || []).map(file => `- \`${file.replaceAll('`', '')}\``).join('\n')
-  const body = `${fingerprint}\nАвтоматическое обновление openGym остановлено; успешная публикация этим процессом не подтверждена. Данные телефона не читались и не отправлялись в GitHub.\n\nПричина: ${stage}\n\nUpstream: \`${r.upstream || 'unknown'}\`\nБаза GYM: \`${r.base || 'unknown'}\`\n\n${files}\n\n[Проверки и журнал](${run})\n\nНужно совместить изменения или исправить проверку, затем повторить **GYM upstream sync** из Actions. Если push уже прошёл, main может содержать новый commit при прежнем сайте; если не удался запуск публикации, можно запустить **GYM local PWA** на main. Не используйте force push или замену нашей ветки upstream-веткой.`
+  const summaryLines = [
+    r.tag ? `Релиз upstream: \`${String(r.tag).replaceAll('`', '')}\`` : null,
+    Number.isFinite(r.commits) && r.commits > 0 ? `Новых коммитов upstream: ${r.commits}` : null,
+    r.ancestor && r.upstream ? `[Сравнить изменения upstream](https://github.com/DuarteSantos8/openGym/compare/${r.ancestor}...${r.upstream})` : null,
+  ].filter(Boolean).join('\n')
+  const body = `${fingerprint}\nАвтоматическое обновление openGym остановлено; успешная публикация этим процессом не подтверждена. Данные телефона не читались и не отправлялись в GitHub.\n\nПричина: ${stage}\n\nUpstream: \`${r.upstream || 'unknown'}\`\nБаза GYM: \`${r.base || 'unknown'}\`${summaryLines ? `\n${summaryLines}` : ''}\n\n${files}\n\n[Проверки и журнал](${run})\n\nНужно совместить изменения или исправить проверку, затем повторить **GYM upstream sync** из Actions. Если push уже прошёл, main может содержать новый commit при прежнем сайте; если не удался запуск публикации, можно запустить **GYM local PWA** на main. Не используйте force push или замену нашей ветки upstream-веткой.`
   if (existing) await request(`issues/${existing.number}`, { method: 'PATCH', body: { body } })
   else await request('issues', { method: 'POST', body: { title: ISSUE_TITLE, body, assignees: ['IF911'] } })
 }

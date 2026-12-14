@@ -206,10 +206,10 @@ test('local diary, backup, network boundaries and the automation itself are prot
     'frontend/src/lib/whats-new.js', 'frontend/src/lib/whats-new.local.test.js', 'frontend/src/sheets.jsx', 'frontend/src/sheets.local-energy.test.jsx',
     'frontend/src/lib/health-shortcut.js', 'frontend/src/components/WorkoutEnergy.jsx', 'frontend/public/GYM-Health.shortcut',
     'frontend/public/shortcuts/v2/GYM-Health.shortcut',
-    'frontend/scripts/check-local-upgrade.mjs', 'frontend/scripts/check-security-tooling.mjs', 'scripts/upstream-sync.mjs', 'NOTICE.md']) {
+    'frontend/scripts/check-local-upgrade.mjs', 'frontend/scripts/check-security-tooling.mjs', 'scripts/upstream-sync.mjs', 'NOTICE.md', 'catalogue/i18n/ru.json']) {
     assert.ok(isProtected(file), file)
   }
-  for (const file of ['catalogue/i18n/ru.json', 'frontend/src/views/Stats.jsx', 'docs/FAQ.md']) {
+  for (const file of ['frontend/src/views/Stats.jsx', 'docs/FAQ.md']) {
     assert.equal(isProtected(file), false, file)
   }
 })
@@ -227,7 +227,10 @@ test('locale checks are allowed while local privacy modules remain protected', (
 test('a blockage creates one assigned issue and repeating it does not post again', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'gym-report-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  writeFileSync(join(dir, 'result.json'), JSON.stringify({ state: 'blocked', upstream: 'a'.repeat(40), base: 'b'.repeat(40), reason: 'Merge conflict', files: ['example.js'] }))
+  writeFileSync(join(dir, 'result.json'), JSON.stringify({
+    state: 'blocked', upstream: 'a'.repeat(40), base: 'b'.repeat(40), ancestor: 'c'.repeat(40),
+    commits: 12, tag: 'v1.4.7', reason: 'Merge conflict', files: ['example.js']
+  }))
   const issues = [], writes = []
   const request = async (endpoint, options = {}) => {
     if (!options.method) return issues
@@ -241,10 +244,29 @@ test('a blockage creates one assigned issue and repeating it does not post again
   assert.equal(writes[0].method, 'POST')
   assert.deepEqual(writes[0].body.assignees, ['IF911'])
   assert.ok(writes[0].body.body.includes('example.js'))
+  assert.ok(writes[0].body.body.includes('v1.4.7'))
+  assert.ok(writes[0].body.body.includes('Новых коммитов upstream: 12'))
+  assert.ok(writes[0].body.body.includes(`compare/${'c'.repeat(40)}...${'a'.repeat(40)}`))
   await reportUpdate({ dir, request, runId: '3', stage: 'Changed blockage' })
   assert.equal(writes.length, 2)
   assert.equal(writes[1].endpoint, 'issues/1')
   assert.equal(writes[1].method, 'PATCH')
+})
+
+test('blocked update records nearest upstream release tag, commit count, and ancestor', t => {
+  const f = fixtureRoot()
+  t.after(() => rmSync(f.root, { recursive: true, force: true }))
+  writeFileSync(join(f.upstream, 'CHANGELOG.md'), '1.4.7\n')
+  commit(f.upstream, 'release 1.4.7')
+  git(f.upstream, ['tag', 'v1.4.7'])
+  writeFileSync(join(f.upstream, 'NOTICE.md'), 'updated notice\n')
+  const upstream = commit(f.upstream, 'post-release notice')
+  const response = prepareUpdate({ cwd: f.cwd, outDir: join(f.root, 'out'), upstream: f.upstream })
+  assert.equal(response.state, 'blocked')
+  assert.equal(response.ancestor, f.base)
+  assert.equal(response.upstream, upstream)
+  assert.equal(response.commits, 2)
+  assert.equal(response.tag, 'v1.4.7')
 })
 
 test('version bumps may merge but changing mandatory verification commands is blocked', t => {

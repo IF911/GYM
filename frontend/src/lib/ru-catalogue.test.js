@@ -64,4 +64,20 @@ describe('complete Russian exercise library', () => {
       .map(([id]) => id)
     expect(literalCurls).toEqual([])
   })
+
+  test('does not repeat source review notes inside Russian descriptions', () => {
+    const marker = 'Примечание к исходнику: '
+    const duplicated = []
+    for (const id of ids) {
+      const desc = descriptions[id] || ''
+      const idx = desc.indexOf(marker)
+      if (idx === -1) continue
+      const note = desc.slice(idx + marker.length).trim()
+      const mid = (note.length - 1) / 2
+      if (note.length >= 10 && note.length % 2 === 1 && note[mid] === ' ' && note.slice(0, mid) === note.slice(mid + 1)) {
+        duplicated.push(id)
+      }
+    }
+    expect(duplicated).toEqual([])
+  })
 })

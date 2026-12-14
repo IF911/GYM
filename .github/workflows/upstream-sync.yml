@@ -95,6 +95,7 @@ jobs:
           npm run check:security
           npm test
           npm run typecheck
+          python3 ../scripts/build-health-shortcut.test.py
           node scripts/check-locales.mjs
           npm run test:fatigue-probe
           npm run build:local
