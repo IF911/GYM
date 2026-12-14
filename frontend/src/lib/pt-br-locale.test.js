@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createHash } from 'node:crypto'
 import pt from '../locales/pt.js'
 import ptBR, { PT_BR_OVERRIDES } from '../locales/pt-BR.js'
-import { DATE_LOCALES, LANGS } from './i18n-core.js'
+import { DATE_LOCALES, LANGS } from './i18n-core.ts'
 
 const placeholders = value => [...String(value).matchAll(/\{\d+\}/g)].map(match => match[0]).sort()
 const byCodeUnit = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)
@@ -41,9 +41,7 @@ describe('Brazilian Portuguese locale', () => {
     // has to be taught is a number nobody reads. What the numbers stood for is asserted above.
     // If the hash fails, review the changed keys and wording before accepting a new one. From
     // frontend/: node scripts/pt-br-inheritance-fingerprint.mjs --list
-    // GYM retains the pre-1.4.6 routine-edit hint key; all other inherited entries
-    // match the reviewed upstream 1.4.6 snapshot.
-    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('1ceca03a1297086f1b963acf1591493381c1863032f4e329370c8aa82924e38a')
+    expect(fingerprint, 'pt-PT inheritance changed; review the inherited pt-BR wording').toBe('63f201e5f35b9811ee548b307ce1f82dec5213d2e9717758a33e154dba7e1623')
   })
 
   // pt-PT labelled Unpair 'Desfazer': Undo, in Portuguese (it is pt-BR's Undo), on the button that

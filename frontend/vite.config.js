@@ -68,6 +68,9 @@ let lazy = []
 const swStamp = {
   name: 'opengym-sw-stamp',
   apply: 'build',
+  // Vite's css-post plugin (enforce: 'post') drops empty CSS-only JS facade chunks such as
+  // `import('leaflet/dist/leaflet.css')` during generateBundle, so read the bundle after it.
+  enforce: 'post',
   configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
   // Vite can remove CSS-only JS chunks in later generateBundle hooks. Capture the final
   // written bundle, otherwise the LOCAL worker tries to cache a file that does not exist.
@@ -77,6 +80,7 @@ const swStamp = {
     const source = join(outDir, localBuild ? 'sw-local.js' : 'sw.js')
     const sw = join(outDir, 'sw.js')
     if (!existsSync(html) || !existsSync(source)) return
+    lazy = lazy.filter(u => existsSync(join(outDir, u)))
     const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
     if (localBuild) {
       writeFileSync(sw, stampSw(readFileSync(source, 'utf8'), { stamp, lazy }))

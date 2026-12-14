@@ -1,6 +1,6 @@
 // Explicit, on-device hand-off to Apple's Shortcuts. No HTTP, clipboard, callback URL,
 // personal notes or exercise list are involved. Opening a URL is not proof of a Health write.
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 
 export const HEALTH_SHORTCUT_NAME = 'GYM-Health'
 // A fresh static path avoids reinstalling the broken v1 file from Safari's cache.

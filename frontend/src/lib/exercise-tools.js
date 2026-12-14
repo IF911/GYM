@@ -1,4 +1,4 @@
-import { EXIDX, isAssisted } from './exercises.js'
+import { EXIDX, isAssisted } from './exercises.ts'
 
 // These categories describe work where a weight or plate stack is not a useful part of
 // the exercise. Keep the category gate before config/override checks: old loadKind values

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXDB, EXIDX } from './exercises.js'
+import { EXDB, EXIDX } from './exercises.ts'
 import { canShowOneRM, canShowPlateLoading, exerciseToolPolicy } from './exercise-tools.js'
 
 const find = (predicate, label) => {

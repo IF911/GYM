@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { getLang, useLang } from '../lib/i18n.js'
 import { convertBodyWeight } from '../lib/units.js'
-import { hasCompletedWork } from '../lib/workout-model.js'
+import { hasCompletedWork } from '../lib/workout-model.ts'
 import { estimateWorkoutCalories } from '../lib/workout-calories.js'
 import { healthWorkoutKey, dispatchHealthExport, HEALTH_SHORTCUT_FILE, HEALTH_SHORTCUT_REVISION, healthShortcutReady } from '../lib/health-shortcut.js'
 import { useStore } from '../store/useStore.js'

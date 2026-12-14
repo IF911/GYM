@@ -1,4 +1,4 @@
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 
 // MET values are intentionally coarse: this is a local estimate for a completed session,
 // not a classifier of the exercises or a measurement of energy expenditure.
