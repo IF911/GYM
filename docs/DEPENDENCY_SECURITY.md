@@ -5,6 +5,25 @@
 сохраняется для поддерживаемого upstream-маршрута. Данные пользователя для этих
 проверок не нужны.
 
+## Совмещение с openGym 1.4.7: 2026-12-14
+
+Сохранены наши build/security команды, Playwright, `@capacitor/assets`, `sharp`/`uuid`/`tar`
+overrides, диапазон Vite и TypeScript `typecheck`. Полный `npm audit` выявил 4 moderate
+записи по `css-what` (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff)
+в цепочках `@capacitor/assets → node-html-parser → css-select → css-what` и
+`linkedom → css-select → css-what`.
+
+Применены точечные overrides без обновления остальных зависимостей:
+
+- `@capacitor/assets` использует `node-html-parser@9.0.22` (с `css-select@^7.0.0`);
+- общий override `css-what@8.1.0` закрывает обе цепочки (`@capacitor/assets` и `linkedom`).
+
+`check-security-tooling.mjs` расширен проверкой версий `node-html-parser@9.0.22`,
+`css-what@8.1.0` (в обеих цепочках) и реального разбора HTML-таблицы через `node-html-parser`
+(контракт `PwaAssetGenerator`). Node 24.24.0 / npm 11.21.3 использованы во временном runtime;
+системная Node не менялась. `--force`, `--legacy-peer-deps` и отключение проверок не применялись.
+Полные audits frontend, API, MCP и корневого пакета — 0 vulnerabilities.
+
 ## Совмещение с openGym 1.4.6: 2026-12-04
 
 Сохранены наши build/security команды, Playwright, assets, sharp/uuid overrides
